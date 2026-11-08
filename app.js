@@ -269,9 +269,8 @@ async function submitEmailRegistration() {
 // SEARCH CONTROLS
 // ============================================================
 
-
 // ============================================================
-// 🔥 SUPABASE: ACCOUNT SEARCH
+// 🔥 SUPABASE: ACCOUNT SEARCH (WITH FIXED INQUIRY LOGGING)
 // ============================================================
 async function fetchAccountData() {
     let rawAccountNumber = accountInput.value.trim();
@@ -309,7 +308,7 @@ async function fetchAccountData() {
             document.getElementById('register-email-btn').style.display = 'block';
             document.getElementById('qr-modal-container').style.display = 'none';
 
-            // 📝 I-log din ang inquiry kahit cache hit (para mabilang lahat)
+            // 📝 I-log din ang inquiry kapag cache hit
             logInquiry(data['account_no'], data['name']);
 
             modalContainer.style.display = 'flex';
@@ -359,7 +358,8 @@ async function fetchAccountData() {
             document.getElementById('register-email-btn').style.display = 'block';
             document.getElementById('qr-modal-container').style.display = 'none';
 
-            // (logInquiry removed — admin panel removed)
+            // 📝 ITAMA DITO: I-log ang inquiry kapag totoong nag-search sa Supabase!
+            logInquiry(data['account_no'], data['name']);
         }
 
         modalResult.innerHTML = `
@@ -380,10 +380,8 @@ async function fetchAccountData() {
 
 // (fetchAccountDetails removed — name search removed)
 
-
 // ============================================================
-// 📝 INQUIRY LOGGING (Supabase — view via Dashboard)
-// Cooldown: 1 oras per account para makatipid sa Supabase free tier
+// 📝 INQUIRY LOGGING (Fixed Error Handling & Payload)
 // ============================================================
 async function logInquiry(accountNo, name) {
     if (!accountNo || !name) return;
@@ -399,14 +397,23 @@ async function logInquiry(accountNo, name) {
     }
 
     try {
-        await sb.from('inquiries').insert({
-            account_no: accountNo,
-            name: name
-        });
-        // 💾 I-save ang timestamp para hindi maulit sa loob ng 1 oras
+        const { error } = await sb.from('inquiries').insert([
+            {
+                account_no: accountNo,
+                name: name
+            }
+        ]);
+
+        if (error) {
+            console.error('❌ Supabase Inquiry Insert Error:', error.message);
+            return;
+        }
+
+        // 💾 I-save ang timestamp sa local storage kung matagumpay ang pag-insert
         localStorage.setItem(logTimeKey, Date.now().toString());
+        console.log('✅ Inquiry logged successfully for:', accountNo);
     } catch (err) {
-        console.log('Inquiry log error:', err);
+        console.error('❌ Inquiry log catch error:', err);
     }
 }
 
