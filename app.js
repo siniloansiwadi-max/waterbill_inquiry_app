@@ -92,6 +92,43 @@ function formatResult(data) {
     return output;
 }
 
+function formatUpdatedTimestamp(rawDate, rawTime) {
+    if (!rawDate && !rawTime) return '';
+
+    let formattedDate = String(rawDate || '').trim();
+    if (formattedDate) {
+        // Iwasan ang timezone shift kung YYYY-MM-DD ang format
+        const isoMatch = formattedDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+            const dateObj = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+            formattedDate = dateObj.toLocaleDateString('en-US', {
+                month: 'long',
+                day: '2-digit',
+                year: 'numeric'
+            });
+        } else {
+            const parsed = new Date(formattedDate);
+            if (!isNaN(parsed.getTime())) {
+                formattedDate = parsed.toLocaleDateString('en-US', {
+                    month: 'long',
+                    day: '2-digit',
+                    year: 'numeric'
+                });
+            }
+        }
+    }
+
+    const formattedTime = String(rawTime || '').trim();
+
+    if (formattedDate && formattedTime) {
+        return `APP UPDATED ON ${formattedDate.toUpperCase()} AT ${formattedTime.toUpperCase()}`;
+    } else if (formattedDate) {
+        return `APP UPDATED ON ${formattedDate.toUpperCase()}`;
+    } else {
+        return `APP UPDATED AT ${formattedTime.toUpperCase()}`;
+    }
+}
+
 function generateQRCodeLink(billData) {
     const params = new URLSearchParams({
         account: billData['account_no'] || '',
@@ -288,13 +325,21 @@ async function fetchAccountData() {
     // 🔥 CACHE CHECK — bago mag-query sa Supabase
     const cacheKey = `account_${searchKey}`;
     const cacheTimeKey = `${cacheKey}_time`;
-    const CACHE_DURATION = 1000 * 60 * 60; // 1 oras (60 min * 60 sec * 1000 ms)
+    const metaCacheKey = `system_last_updated_091101500`;
+    const CACHE_DURATION = 1000 * 60 * 60; // 1 oras
     const cached = localStorage.getItem(cacheKey);
     const cachedTime = localStorage.getItem(cacheTimeKey);
+    const cachedMeta = localStorage.getItem(metaCacheKey);
 
     if (cached && cachedTime && (Date.now() - parseInt(cachedTime)) < CACHE_DURATION) {
         try {
             const data = JSON.parse(cached);
+            let updatedText = '';
+            if (cachedMeta) {
+                const metaObj = JSON.parse(cachedMeta);
+                updatedText = formatUpdatedTimestamp(metaObj.reading_date, metaObj.meter_no);
+            }
+
             modalContainer.style.display = 'none';
             loadingMessage.style.display = 'none';
 
@@ -302,33 +347,53 @@ async function fetchAccountData() {
                 <h3>Results for Account: ${rawAccountNumber}</h3>
                 <div style="border: 1px solid #e2e8f0; padding: 12px; background: #f8fafc; border-radius: 12px;">
                     ${formatResult(data)}
+                    ${updatedText ? `<p style="font-size: 11.5px; color: #dc2626; font-weight: 700; text-align: right; margin: 10px 0 0 0; font-style: italic;">${updatedText}</p>` : ''}
                 </div>
             `;
             currentBillData = data;
             document.getElementById('register-email-btn').style.display = 'block';
             document.getElementById('qr-modal-container').style.display = 'none';
 
-            // 📝 I-log din ang inquiry kapag cache hit
             logInquiry(data['account_no'], data['name']);
 
             modalContainer.style.display = 'flex';
-            return; // ⛔ huwag nang mag-query sa Supabase
+            return;
         } catch (e) {
             // kung sira ang cache, ituloy lang sa normal na query
         }
     }
 
-    // 🟢 NORMAL QUERY SA SUPABASE (kung walang cache o expired na)
+    // 🟢 NORMAL QUERY SA SUPABASE
     modalContainer.style.display = 'none';
     loadingMessage.style.display = 'flex';
     searchButton.disabled = true;
 
     try {
-        const { data, error } = await sb
-            .from('balances')
-            .select('account_no, name, address, meter_no, status_for_app, balance, arobalance, total, reading_date, due_date, discon_date, status, zone')
-            .eq('account_no', searchKey)
-            .maybeSingle();
+        // Sabay na kukunin ang account data at ang reading_date + meter_no ng 091-101-500
+        const [accountRes, metaRes] = await Promise.all([
+            sb.from('balances')
+                .select('account_no, name, address, meter_no, status_for_app, balance, arobalance, total, reading_date, due_date, discon_date, status, zone')
+                .eq('account_no', searchKey)
+                .maybeSingle(),
+            sb.from('balances')
+                .select('reading_date, meter_no')
+                .eq('account_no', '091-101-500')
+                .maybeSingle()
+        ]);
+
+        const { data, error } = accountRes;
+        const metaDate = metaRes?.data?.reading_date || '';
+        const metaTime = metaRes?.data?.meter_no || '';
+        const updatedText = formatUpdatedTimestamp(metaDate, metaTime);
+
+        if (metaDate || metaTime) {
+            try {
+                localStorage.setItem(metaCacheKey, JSON.stringify({
+                    reading_date: metaDate,
+                    meter_no: metaTime
+                }));
+            } catch (e) {}
+        }
 
         let resultTitle = `Results for Account: ${rawAccountNumber}`;
         let resultHtml = '';
@@ -344,10 +409,12 @@ async function fetchAccountData() {
             currentBillData = null;
             document.getElementById('register-email-btn').style.display = 'none';
         } else {
-            resultHtml = formatResult(data);
+            resultHtml = `
+                ${formatResult(data)}
+                ${updatedText ? `<p style="font-size: 11.5px; color: #dc2626; font-weight: 700; text-align: right; margin: 10px 0 0 0; font-style: italic;">${updatedText}</p>` : ''}
+            `;
             currentBillData = data;
 
-            // 💾 I-save sa cache
             try {
                 localStorage.setItem(cacheKey, JSON.stringify(data));
                 localStorage.setItem(cacheTimeKey, Date.now().toString());
@@ -358,7 +425,6 @@ async function fetchAccountData() {
             document.getElementById('register-email-btn').style.display = 'block';
             document.getElementById('qr-modal-container').style.display = 'none';
 
-            // 📝 ITAMA DITO: I-log ang inquiry kapag totoong nag-search sa Supabase!
             logInquiry(data['account_no'], data['name']);
         }
 
