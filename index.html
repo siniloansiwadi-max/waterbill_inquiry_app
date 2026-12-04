@@ -250,26 +250,6 @@
 
 <!-- Main App Script -->
 <script src="app.js"></script>
-
-<!-- ❄️ LIGHT SNOWFALL EFFECT -->
-<script>
-    (function createSnowflakes() {
-        const snowContainer = document.body;
-        const flakeCount = 22; // Sapat lang para hindi mabigat sa mobile
-        const symbols = ['❄', '❅', '•'];
-
-        for (let i = 0; i < flakeCount; i++) {
-            const flake = document.createElement('div');
-            flake.className = 'snowflake';
-            flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-            flake.style.left = Math.random() * 100 + 'vw';
-            flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
-            flake.style.animationDuration = (Math.random() * 6 + 6) + 's';
-            flake.style.animationDelay = (Math.random() * 5) + 's';
-            snowContainer.appendChild(flake);
-        }
-    })();
-</script>
-
+<script src="christmasTheme.js"></script>
 </body>
 </html>
