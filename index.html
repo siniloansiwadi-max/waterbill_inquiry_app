@@ -22,13 +22,77 @@
     <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- 🎄 CHRISTMAS THEME OVERRIDES (Madaling tanggalin pagkatapos ng holiday) -->
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f3d2e 0%, #14532d 50%, #7f1d1d 100%) !important;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .container {
+            border-top: 6px solid #dc2626 !important;
+            border-bottom: 4px solid #16a34a !important;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25) !important;
+            position: relative;
+            z-index: 2;
+        }
+
+        .container h1 {
+            color: #b91c1c !important;
+        }
+
+        .christmas-banner {
+            background: linear-gradient(90deg, #fef2f2, #f0fdf4, #fef2f2);
+            border: 1px dashed #dc2626;
+            color: #15803d;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 20px;
+            margin: 8px auto 14px auto;
+            display: inline-block;
+            letter-spacing: 0.3px;
+        }
+
+        #search-button {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+            border: 1px solid #fbbf24 !important;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35) !important;
+        }
+
+        #search-button:hover {
+            background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%) !important;
+        }
+
+        /* Subtle Snowflakes */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 1em;
+            user-select: none;
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(360deg);
+            }
+        }
+    </style>
+
 </head>
 <body>
 
 <div class="container">
     <img src="siwadilogo.png" alt="SIWADI Logo" id="site-logo">
-    <h1>SIWADI Bill Inquiry</h1>
+<h1>🎄 SIWADI Bill Inquiry 🎄</h1>
     <p class="subtitle">BY POWELL BAUTISTA</p>
+    <div class="christmas-banner">✨ Maligayang Pasko mula sa SIWADI! ✨</div>
 
     <!-- (Search toggle removed — Account Number only) -->
 
@@ -186,6 +250,26 @@
 
 <!-- Main App Script -->
 <script src="app.js"></script>
+
+<!-- ❄️ LIGHT SNOWFALL EFFECT -->
+<script>
+    (function createSnowflakes() {
+        const snowContainer = document.body;
+        const flakeCount = 22; // Sapat lang para hindi mabigat sa mobile
+        const symbols = ['❄', '❅', '•'];
+
+        for (let i = 0; i < flakeCount; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+            flake.style.left = Math.random() * 100 + 'vw';
+            flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+            flake.style.animationDuration = (Math.random() * 6 + 6) + 's';
+            flake.style.animationDelay = (Math.random() * 5) + 's';
+            snowContainer.appendChild(flake);
+        }
+    })();
+</script>
 
 </body>
 </html>
